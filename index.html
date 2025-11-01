@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Гра 21</title>
+</head>
+<body>
+<script>
+// ======== ОФОРМЛЕННЯ СТОРІНКИ ========
+document.body.style.cssText = `
+  margin: 0;
+  height: 100vh;
+  background: radial-gradient(circle at center, #121212, #000000);
+  color: #fff;
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+`;
+
+const container = document.createElement("div");
+container.style.cssText = `
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 90%;
+  max-width: 1200px;
+  text-align: center;
+`;
+
+// ======== СТВОРЕННЯ БЛОКІВ ========
+function createPlayerBox(name) {
+  const box = document.createElement("div");
+  box.style.cssText = "flex:1;text-align:center;";
+
+  const label = document.createElement("h2");
+  label.textContent = name;
+
+  const score = document.createElement("div");
+  score.style.cssText = `
+    background:#ff006e;
+    display:inline-block;
+    padding:10px 20px;
+    border-radius:10px;
+    font-size:22px;
+    font-weight:bold;
+    margin-bottom:10px;
+  `;
+  score.textContent = "0";
+
+  const cardImg = document.createElement("img");
+  cardImg.style.cssText = `
+    height:180px;
+    border-radius:12px;
+    box-shadow:0 0 20px rgba(255,255,255,0.3);
+    transition: transform 0.3s;
+  `;
+
+  box.append(label, score, cardImg);
+  return { box, label, score, cardImg };
+}
+
+const player = createPlayerBox("Я");
+const computer = createPlayerBox("Computer");
+
+// ======== ЦЕНТРАЛЬНИЙ БЛОК ========
+const centerBox = document.createElement("div");
+centerBox.style.cssText = "text-align:center;flex:1;";
+
+const info = document.createElement("div");
+info.textContent = "Раунд 1";
+info.style.cssText = "font-size:20px;margin-bottom:15px;";
+
+const button = document.createElement("button");
+button.textContent = "Витягнути карту";
+button.style.cssText = `
+  background:#00b4d8;
+  color:white;
+  font-size:22px;
+  padding:12px 35px;
+  border:none;
+  border-radius:15px;
+  cursor:pointer;
+  transition:0.3s;
+`;
+button.onmouseover = () => (button.style.background = "#0077b6");
+button.onmouseleave = () => (button.style.background = "#00b4d8");
+
+const result = document.createElement("div");
+result.style.cssText = "margin-top:20px;font-size:20px;font-weight:bold;";
+
+centerBox.append(info, button, result);
+container.append(player.box, centerBox, computer.box);
+document.body.append(container);
+
+// ======== ЛОГІКА ГРИ ========
+
+// 36 карт із твоєї папки (тільки з 6 і вище)
+const cardFiles = [
+  "6D.jpg","6H.jpg","6S.jpg","6C.jpg",
+  "7D.jpg","7H.jpg","7S.jpg","7C.jpg",
+  "8D.jpg","8H.jpg","8S.jpg","8C.jpg",
+  "9D.jpg","9H.jpg","9S.jpg","9C.jpg",
+  "10D.jpg","10H.jpg","10S.jpg","10C.jpg",
+  "JD.jpg","JH.jpg","JS.jpg","JC.jpg",
+  "QD.jpg","QH.jpg","QS.jpg","QC.jpg",
+  "KD.jpg","KH.jpg","KS.jpg","KC.jpg",
+  "AD.jpg","AH.jpg","AS.jpg","AC.jpg"
+];
+
+// Функція для визначення значення карти
+function getCardValue(fileName) {
+  if (fileName.startsWith("A")) return 11;
+  if (fileName.startsWith("K")) return 4;
+  if (fileName.startsWith("Q")) return 3;
+  if (fileName.startsWith("J")) return 2;
+  return parseInt(fileName); // 6–10
+}
+
+// Випадкове витягування карти
+function drawRandomCard() {
+  const index = Math.floor(Math.random() * cardFiles.length);
+  const fileName = cardFiles[index];
+
+  // Додаємо завжди один і той самий коректний шлях
+  return {
+    img: `./Cards/${fileName}`,
+    value: getCardValue(fileName)
+  };
+}
+
+
+let playerName = prompt("Введіть ваше ім’я:") || "User";
+player.label.textContent = playerName;
+
+let playerSum = 0;
+let computerSum = 0;
+let round = 1;
+let gameOver = false;
+
+// ======== ФУНКЦІЯ ГРИ ========
+function playRound() {
+  if (gameOver) return;
+
+  const playerCard = drawRandomCard();
+  const computerCard = drawRandomCard();
+
+  player.cardImg.src = playerCard.img;
+  computer.cardImg.src = computerCard.img;
+
+  playerSum += playerCard.value;
+  computerSum += computerCard.value;
+
+  player.score.textContent = playerSum;
+  computer.score.textContent = computerSum;
+
+  info.textContent = `Раунд ${round}`;
+  round++;
+
+  if (playerSum >= 21 || computerSum >= 21) {
+    gameOver = true;
+    let message = "";
+
+    if (playerSum > 21 && computerSum > 21) message = "Нічия — обидва перевищили 21!";
+    else if (playerSum > 21) message = "Комп’ютер переміг!";
+    else if (computerSum > 21) message = `${playerName} переміг!`;
+    else if (playerSum === computerSum) message = "Нічия!";
+    else if (playerSum > computerSum) message = `${playerName} переміг!`;
+    else message = "Комп’ютер переміг!";
+
+    result.textContent = `Гра завершена: ${message}`;
+    button.textContent = "Почати знову";
+    button.style.background = "#38b000";
+  }
+}
+
+// ======== ПЕРЕЗАПУСК ГРИ ========
+function resetGame() {
+  playerSum = 0;
+  computerSum = 0;
+  round = 1;
+  gameOver = false;
+  player.score.textContent = "0";
+  computer.score.textContent = "0";
+  player.cardImg.removeAttribute("src");
+  computer.cardImg.removeAttribute("src");
+  info.textContent = "Раунд 1";
+  result.textContent = "";
+  button.textContent = "Витягнути карту";
+  button.style.background = "#00b4d8";
+}
+
+// ======== КНОПКА ========
+button.onclick = () => {
+  if (gameOver) resetGame();
+  else playRound();
+};
+</script>
+</body>
+</html>
